@@ -15,6 +15,22 @@ Needs `spicex` for the circuit, from
 
 Takes around 6 minutes to run on my macbook (cpu).
 
+The same problem can also be run on a Cartesian slice across the axis:
+
+```console
+python flux_compression.py --geometry cartesian
+```
+
+Nothing varies along the axis, so the slice loses nothing: the azimuthal field
+lies in the plane, the current runs out of it, and the liner is a ring. The
+electrodes are circles cut out of the square mesh and filled in as ghost cells
+each step. The 1/r field is not in exact force balance on a square grid, so
+this mode uses a heavier pseudo-vacuum (10⁻⁸ kg/m³, still under 1% of the
+liner's mass), the more diffusive LLF solver, and a floor on the vacuum's gas
+pressure. It writes `output_cartesian.png` and `checkpoints_cartesian/`, and
+takes around 20 minutes on a laptop cpu at its default resolution (`--res 1`,
+the cell size of the cylindrical mesh at `--res 1`).
+
 A capacitor bank drives current through a coaxial device. An 80 µg liner sits
 between a driven vacuum and a trapped one, and is imploded by the current
 outside while the flux compressed inside pushes back, so it rings rather than
