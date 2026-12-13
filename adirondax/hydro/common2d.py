@@ -66,34 +66,23 @@ def get_gradients(W, dx, dy, use_slope_limiting):
 
 def slope_limit(f, f_dx, f_dy, dx, dy):
     """
-    Apply slope limiter to slopes
-    """
-    denom = (f_dx + 1.0e-8 * (f_dx == 0)) * dx
-    f_dx_new = (
-        f_dx
-        * jnp.maximum(
-            0.0,
-            jnp.minimum(1.0, (f - jnp.roll(f, 1, axis=0)) / denom),
-        )
-        * jnp.maximum(
-            0.0,
-            jnp.minimum(1.0, -(f - jnp.roll(f, -1, axis=0)) / denom),
-        )
-    )
-    denom = (f_dy + 1.0e-8 * (f_dy == 0)) * dy
-    f_dy_new = (
-        f_dy
-        * jnp.maximum(
-            0.0,
-            jnp.minimum(1.0, (f - jnp.roll(f, 1, axis=1)) / denom),
-        )
-        * jnp.maximum(
-            0.0,
-            jnp.minimum(1.0, -(f - jnp.roll(f, -1, axis=1)) / denom),
-        )
-    )
+    Apply slope limiter to slopes (minmod)
 
-    return f_dx_new, f_dy_new
+    Each slope s becomes s * clip(min(L/s, R/s), 0, 1), where L and R are the
+    one-sided differences, written without dividing by s:
+    sign(s) * max(0, min(|s|, sign(s) L, sign(s) R)). For the central slope this
+    is minmod(L, R).
+    """
+
+    def limit(s, h, axis):
+        left = (f - jnp.roll(f, 1, axis=axis)) / h
+        right = (jnp.roll(f, -1, axis=axis) - f) / h
+        sign = jnp.sign(s)
+        return sign * jnp.maximum(
+            0.0, jnp.minimum(jnp.abs(s), jnp.minimum(sign * left, sign * right))
+        )
+
+    return limit(f_dx, dx, 0), limit(f_dy, dy, 1)
 
 
 def extrapolate_to_face(f, f_dx, f_dy, dx, dy):
