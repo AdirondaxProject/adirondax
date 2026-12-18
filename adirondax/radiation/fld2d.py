@@ -3,6 +3,7 @@ import jax.numpy as jnp
 from jax import lax
 from jax.scipy.sparse.linalg import cg, gmres
 
+from .neural_limiter import neural_diffusion_coefficient
 from .planck import group_emission
 from .rt2d import _MIRRORED, _face_areas_x, _solve_temperature
 
@@ -25,7 +26,7 @@ from .rt2d import _MIRRORED, _face_areas_x, _solve_temperature
 #
 # Not yet included: the Doppler shift of photons between frequency groups.
 
-LIMITERS = ("levermore_pomraning", "larsen", "max", "none")
+LIMITERS = ("levermore_pomraning", "larsen", "max", "neural", "none")
 FACE_AVERAGES = ("power_law", "harmonic", "arithmetic")
 
 
@@ -49,6 +50,9 @@ def _diffusion_coefficient(sigma, g, c, limiter, dx):
     elif limiter == "max":
         # lambda = 1 / max(3, R)
         D = 1.0 / jnp.maximum(3.0 * sigma, g)
+    elif limiter == "neural":
+        # certified 1->8->1 ReLU MLP fitting exact (coth(R) - 1/R) / R
+        D = neural_diffusion_coefficient(sigma, g)
     elif limiter == "none":
         # plain diffusion, lambda = 1/3
         D = 1.0 / (3.0 * sigma)
